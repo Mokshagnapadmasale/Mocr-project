@@ -1,0 +1,96 @@
+import cv2  # Importing OpenCV library for image processing
+import pytesseract  # Importing pytesseract library for text extraction from images
+import subprocess  # Importing subprocess module to run external processes
+import time  # Importing time module for time-related functions
+import tkinter as tk  # Importing tkinter for GUI operations
+from tkinter import filedialog  # Importing filedialog module from tkinter for file dialog operations
+
+# Function to extract text from an image and display it
+def extract_and_display_text(image_path, language='eng', text_mode='whole', delay=0.5):
+    # Read the image using OpenCV
+    img = cv2.imread(image_path)
+    
+    # Check if the image is successfully loaded
+    if img is None:
+        print("Error: Unable to read the image.")
+        return
+    
+    # Extract text from the image using pytesseract
+    extracted_text = pytesseract.image_to_string(img, lang=language)
+    
+    # Display the input image
+    cv2.imshow("Input image", img)
+    
+    # Process text extraction based on the specified mode
+    if text_mode == 'letters':
+        # Display text letter by letter
+        for letter in extracted_text:
+            print("Current Letter:", letter)
+            cv2.waitKey(1)
+            time.sleep(delay)
+    elif text_mode == 'words':
+        # Display text word by word and then letter by letter
+        words = extracted_text.split()
+        for word in words:
+            print("Current Word:", word)
+            cv2.waitKey(1)
+            time.sleep(delay)
+            for letter in word:
+                print("Current Letter:", letter)
+                cv2.waitKey(1)
+                time.sleep(delay)
+    else:
+        # Display the whole extracted text
+        print("\nExtracted Text:")
+        print(extracted_text)
+    
+    # Ground truth text for evaluation
+    ground_truth_text = "బలహీనతలను గుర్తు చేసుకోవడం వల్ల ఏ ప్రయోజనమూ లేదు. బలాన్ని పెంచుకోండి. ఎంతసేపూ బలహీనత గురించే ఆలోచించడం వల్ల బలం రాదు. బలహీనతకు పరిష్కారం బలహీనత గురించి చింతించడం కాదు. బలం గురించి ఆలోచించడమే."
+    
+    # Evaluation metrics calculation
+    true_positives = sum(1 for word in extracted_text.split() if word in ground_truth_text)
+    false_positives = len(extracted_text.split()) - true_positives
+    false_negatives = len(ground_truth_text.split()) - true_positives
+    
+    accuracy = (true_positives / len(ground_truth_text.split())) * 100
+    precision = (true_positives / (true_positives + false_positives)) * 100
+    recall = (true_positives / (true_positives + false_negatives)) * 100
+    fscore = (2 * (precision * recall) / (precision + recall))
+    
+    # Print evaluation metrics
+    print(f"\nOCR Metrics:")
+    print(f"Accuracy: {accuracy:.2f}%")
+    print(f"Precision: {precision:.2f}%")
+    print(f"Recall: {recall:.2f}%")
+    print(f"F1 Score: {fscore:.2f}")
+    
+    # Save the extracted text to a file
+    output_file = 'extracted_text.txt'
+    with open(output_file, 'w', encoding='utf-8') as file:
+        file.write(extracted_text)
+    print(f"\nExtracted text saved to {output_file}")
+    
+    # Open the saved text file using Notepad
+    subprocess.Popen(['notepad.exe', output_file])
+    
+    # Wait for a key press and destroy the window
+    cv2.waitKey(0)
+    cv2.destroyWindow("Input image")
+
+# Create a Tkinter root window and hide it
+root = tk.Tk()
+root.withdraw()  
+
+# Ask the user to select an image file using a file dialog
+file_path = filedialog.askopenfilename(title="Select Image File", filetypes=[("Image files", ".jpg;.jpeg;*.png")])
+
+# Parameters for text extraction and display
+language = 'tel'
+text_mode = 'words'
+delay = 0.5
+
+# If a file is selected, extract and display text from it
+if file_path:
+    extract_and_display_text(file_path, language, text_mode, delay)
+else:
+    print("No image file selected.")
